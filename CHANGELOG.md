@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.0](https://github.com/ThomasLangbroek/frugal/compare/v0.15.0...v0.16.0) (2026-12-25)
+
+
+### Features
+
+* enforce worker reply caps and guard analyst by main-loop model ([#53](https://github.com/ThomasLangbroek/frugal/issues/53)) ([a5ced8a](https://github.com/ThomasLangbroek/frugal/commit/a5ced8a458932eeff85dce06c3e42be161e59692))
+* opus analyst tier and a per-session off switch by prompt ([#51](https://github.com/ThomasLangbroek/frugal/issues/51)) ([cfe7926](https://github.com/ThomasLangbroek/frugal/commit/cfe79261f48621122e788e839cd017eff38ce28e))
+
 ## [0.15.0](https://github.com/ThomasLangbroek/frugal/compare/v0.14.1...v0.15.0) (2026-11-23)
 
 
