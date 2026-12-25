@@ -5,7 +5,7 @@
     {
       "name": "frugal",
       "source": "./",
-      "description": "Cost-optimised agent router for Claude Code."
+      "description": "Cut Claude Code spend without changing how you work. Frugal routes every sub-task to the cheapest model that can do it (shell command, Haiku, Sonnet, Opus) and escalates only when a real check fails. Say \"frugal off\" to pause it for a session."
     }
   ]
 }
