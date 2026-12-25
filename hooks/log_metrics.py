@@ -1,15 +1,77 @@
 #!/usr/bin/env python3
-"""SubagentStop hook: append one metrics line per completed subagent.
+"""SubagentStop hook: enforce the reply cap, then append one metrics line.
 
-Reads the hook payload on stdin, sums token usage from the subagent
-transcript, and appends a jsonl record. Must never break a session:
-always exits 0, swallows every error.
+Reads the hook payload on stdin. A frugal worker whose final reply runs over
+its cap is sent back once (exit 2) to shorten it: the reply is re-ingested at
+main-loop rates, and the cap in the agent prompt alone does not hold. The cap
+lives here rather than in a second hook so a rejected stop writes no metrics
+record and the run is logged once.
+
+Otherwise sums token usage from the subagent transcript and appends a jsonl
+record. Must never break a session: every error is swallowed and exits 0;
+only the deliberate over-cap rejection exits 2.
 """
 import json
 import os
 import sys
 import time
 from datetime import datetime
+
+# Words allowed in a worker's final reply: the cap its prompt states plus
+# room for the footer. extractor has no way to write a file, so its cap is
+# the loosest. FRUGAL_REPLY_CAP_WORDS overrides all of them; 0 disables.
+REPLY_CAPS = {"scout": 300, "extractor": 800, "mechanic": 250,
+              "builder": 350, "analyst": 500, "sage": 600}
+
+
+def over_cap(payload):
+    """(words, cap) if this stop should be sent back to shorten, else None."""
+    if payload.get("stop_hook_active"):
+        return None  # already sent back once: never loop a worker
+    cap = REPLY_CAPS.get((payload.get("agent_type") or "").split(":")[-1])
+    override = os.environ.get("FRUGAL_REPLY_CAP_WORDS")
+    if override is not None and cap is not None:
+        try:
+            cap = int(override)
+        except ValueError:
+            pass
+    if not cap or cap <= 0:
+        return None
+    from toggle import flag_path
+    if os.path.exists(flag_path(payload.get("session_id"))):
+        return None  # frugal switched off this session
+    reply = payload.get("last_assistant_message")
+    if not isinstance(reply, str):
+        reply = last_reply(payload.get("agent_transcript_path") or "")
+    words = len(reply.split())
+    return (words, cap) if words > cap else None
+
+
+def last_reply(path, tail_bytes=262144):
+    """Text of the last assistant message in a transcript, '' if unreadable."""
+    try:
+        with open(path, "rb") as handle:
+            handle.seek(0, 2)
+            handle.seek(max(0, handle.tell() - tail_bytes))
+            lines = handle.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return ""
+    for line in reversed(lines):
+        try:
+            message = json.loads(line).get("message") or {}
+        except (json.JSONDecodeError, AttributeError):
+            continue
+        if not isinstance(message, dict) or message.get("role") != "assistant":
+            continue
+        content = message.get("content")
+        if isinstance(content, str):
+            return content
+        text = " ".join(b.get("text", "") for b in content or []
+                        if isinstance(b, dict) and b.get("type") == "text")
+        if text.strip():
+            return text
+    return ""
+
 
 USAGE_KEYS = (
     "input_tokens",
@@ -144,6 +206,18 @@ def main():
     agent_transcript = payload.get("agent_transcript_path")
     if not agent_transcript or not payload.get("agent_type"):
         return  # typeless stops are internal machinery, not routed work
+    try:
+        over = over_cap(payload)
+    except Exception:
+        over = None
+    if over:
+        sys.stderr.write(
+            f"frugal: your reply is {over[0]} words; the cap for "
+            f"{payload['agent_type']} is {over[1]}. It is re-read at "
+            "main-loop rates. Send it again within the cap: path:line "
+            "pointers instead of quoted content, no preamble, no repeated "
+            "context, footer kept. Reply with the shortened version only.\n")
+        sys.exit(2)
     totals, model, duration_ms, handoff = parse_transcript(
         agent_transcript)
     record = {
@@ -169,6 +243,8 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except SystemExit:
+        raise
     except Exception:
         pass
     sys.exit(0)

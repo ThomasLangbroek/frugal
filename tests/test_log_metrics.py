@@ -210,3 +210,65 @@ def test_records_main_loop_spend(tmp_path):
     metrics = run_hook(missing, {**payload,
                                  "transcript_path": str(tmp_path / "nope.jsonl")})
     assert json.loads(metrics.read_text().splitlines()[-1])["main_spend_usd"] == 0
+
+
+def stop(tmp_path, payload, env=None):
+    metrics = tmp_path / "metrics.jsonl"
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPT)], input=json.dumps(payload), text=True,
+        capture_output=True,
+        env={"FRUGAL_METRICS_PATH": str(metrics), "TMPDIR": str(tmp_path),
+             **(env or {})})
+    return proc, metrics
+
+
+def reply_payload(tmp_path, words, agent_type="frugal:scout", **extra):
+    transcript = make_transcript(tmp_path, [
+        {"message": {"role": "assistant", "model": "claude-haiku-5", "id": "m1",
+                     "content": [{"type": "text", "text": "w " * words}],
+                     "usage": {"input_tokens": 10, "output_tokens": words}}}])
+    return {**payload_for(transcript, agent_type), **extra}
+
+
+def test_over_cap_reply_is_sent_back_and_not_logged(tmp_path):
+    proc, metrics = stop(tmp_path, reply_payload(tmp_path, 301))
+    assert proc.returncode == 2
+    assert "301 words" in proc.stderr and "300" in proc.stderr
+    assert not metrics.exists()  # the retry logs the run, once
+
+
+def test_reply_within_cap_is_logged(tmp_path):
+    proc, metrics = stop(tmp_path, reply_payload(tmp_path, 300))
+    assert proc.returncode == 0
+    assert len(metrics.read_text().splitlines()) == 1
+
+
+def test_cap_never_loops_a_worker(tmp_path):
+    proc, metrics = stop(
+        tmp_path, reply_payload(tmp_path, 5000, stop_hook_active=True))
+    assert proc.returncode == 0 and metrics.exists()
+
+
+def test_cap_prefers_payload_reply_over_transcript(tmp_path):
+    payload = reply_payload(tmp_path, 10, last_assistant_message="w " * 900)
+    assert stop(tmp_path, payload)[0].returncode == 2
+
+
+def test_cap_is_per_agent_and_skips_unknown_agents(tmp_path):
+    assert stop(tmp_path, reply_payload(
+        tmp_path, 700, "frugal:extractor"))[0].returncode == 0
+    assert stop(tmp_path, reply_payload(
+        tmp_path, 5000, "general-purpose"))[0].returncode == 0
+
+
+def test_cap_env_override_and_disable(tmp_path):
+    payload = reply_payload(tmp_path, 50)
+    assert stop(tmp_path, payload,
+                {"FRUGAL_REPLY_CAP_WORDS": "20"})[0].returncode == 2
+    assert stop(tmp_path, reply_payload(tmp_path, 5000),
+                {"FRUGAL_REPLY_CAP_WORDS": "0"})[0].returncode == 0
+
+
+def test_cap_off_when_session_switched_off(tmp_path):
+    (tmp_path / "frugal-off-s1").touch()
+    assert stop(tmp_path, reply_payload(tmp_path, 5000))[0].returncode == 0
