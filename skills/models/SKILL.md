@@ -12,7 +12,7 @@ project's `.claude/routing-overrides.md`, which the routing policy reads first.
 Overrides work because the Agent tool accepts a `model` parameter per spawn - no
 plugin files are ever edited.
 
-Valid agents: `scout`, `extractor`, `mechanic`, `builder`, `sage`.
+Valid agents: `scout`, `extractor`, `mechanic`, `builder`, `analyst`, `sage`.
 Valid models: `haiku`, `sonnet`, `opus`, `fable`.
 
 ## No arguments: show the mapping

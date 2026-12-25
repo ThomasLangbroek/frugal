@@ -5,6 +5,8 @@
 # Escape hatch: export FRUGAL_ALLOW_EXPENSIVE=1 to allow expensive agents this
 # session. Fail-open on unparseable input; a bare Agent call (no subagent_type)
 # is treated as general-purpose and blocked.
+# A session the user switched off by prompt ("frugal off", see toggle.py) is
+# allowed through as well.
 # A spawn that pins a cheap tier through the Agent tool's `model` parameter
 # (haiku or sonnet) is not expensive whatever its type, so it passes. `fork`
 # is the exception: it ignores `model` and always runs on the main-loop model.
@@ -26,11 +28,14 @@ try:
     payload = json.load(sys.stdin)
 except Exception:
     print("__PARSE_FAIL__"); sys.exit(0)
+import os, tempfile
+if os.path.exists(os.path.join(tempfile.gettempdir(), "frugal-off-%s" % payload.get("session_id"))):
+    print("__PARSE_FAIL__"); sys.exit(0)   # frugal switched off this session (hooks/toggle.py): allow
 tool_input = payload.get("tool_input") or {}
 print(tool_input.get("subagent_type") or "", tool_input.get("model") or "", sep="|")
 ' 2>/dev/null) || exit 0                                # interpreter failed: fail open
 
-[ "$agent_type" = "__PARSE_FAIL__" ] && exit 0          # bad input: fail open
+[ "$agent_type" = "__PARSE_FAIL__" ] && exit 0          # bad input, or frugal off: allow
 agent_model=${agent_type#*|}
 agent_type=${agent_type%%|*}
 [ -z "$agent_type" ] && agent_type="general-purpose"    # omitted type defaults to general-purpose

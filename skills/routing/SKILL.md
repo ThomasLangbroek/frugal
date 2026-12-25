@@ -1,6 +1,6 @@
 ---
 name: routing
-description: Cost-optimised task routing. Use at the start of any coding, search, extraction, review, or multi-step task to pick the cheapest execution strategy (deterministic tool, haiku worker, sonnet worker, main model, fable worker) and to handle escalation when a worker fails. Also triggers on mentions of cost, budget, routing, or delegation.
+description: Cost-optimised task routing. Use at the start of any coding, search, extraction, review, or multi-step task to pick the cheapest execution strategy (deterministic tool, haiku worker, sonnet worker, opus worker, main model, fable worker) and to handle escalation when a worker fails. Also triggers on mentions of cost, budget, routing, or delegation.
 ---
 
 # Frugal routing
@@ -35,14 +35,17 @@ Decompose the request into sub-tasks. For each, match signals to the cheapest ca
 | pull fields from docs/logs, classify against given categories, summarise one file or diff, format conversion | extract | `extractor` (haiku) |
 | rename, boilerplate, apply known pattern, config value change, test scaffold from example, with a complete spec | mechanical-edit | `mechanic` (sonnet) |
 | implement one scoped task from an approved plan, write tests from given cases, fix a simple reproduced bug | implement-from-plan | `builder` (sonnet) |
-| design, debugging, ambiguous requirements, reviews, trade-offs, anything regulated or risky | reasoning | main loop (you) |
+| bounded reasoning with a complete brief: review a diff or module, root-cause a reproduced bug, compare named options, draft a plan for a scoped change — and the main loop runs above Opus | delegated-reasoning | `analyst` (opus) |
+| open-ended design, debugging without a reproduction, ambiguous requirements, trade-offs and final decisions, anything regulated or risky | reasoning | main loop (you) |
 | task exceeds the main loop's own tier, or Fable-level work needs an isolated fresh context (parallel deep reviews, synthesis over merged summaries) | deep-reasoning | `sage` (fable) |
+
+`analyst` sits between the sonnet workers and the main loop. It earns its place only when the main loop runs a tier above Opus (Fable): the same bounded thinking then costs roughly half the main loop's rate, and the files it reads never enter your context. You still judge its findings and make the call; it recommends. If the main loop itself runs Opus or lower, `analyst` buys no saving: use it only for context isolation (parallel reviews), otherwise reason inline. A brief you cannot fully specify is not bounded — that work stays with you.
 
 `sage` is never a routing default. Check what the main loop actually runs before reaching for it: on Opus 5 (or any tier below Fable) `sage` is a real capability escalation and the decision table's first clause applies; if the main loop already runs Fable, use `sage` only for context isolation, not capability.
 
 **Generic agents are never routing targets.** `Explore`, `general-purpose`, `claude`, `Plan`, and `fork` are reasoning-tier and bill at main-loop rates — never spawn them for locate, extract, or summarise work, no matter how broad the fan-out. Map them down: locate/map -> `scout`; extract/summarise/classify -> `extractor`; mechanical edits -> `mechanic`/`builder`; reasoning stays in the main loop. A bare `Agent` call with no `subagent_type` defaults to `general-purpose` (expensive) — always name a cheap agent explicitly. The exception is a generic agent pinned to a cheap tier with the Agent tool's `model` parameter (`haiku` or `sonnet`): that bills at the pinned tier and is allowed, but prefer the frugal worker when one fits, because its prompt caps the reply. `fork` ignores `model` and always runs on the main-loop model. The `guard_expensive.sh` hook blocks these at spawn time; `FRUGAL_ALLOW_EXPENSIVE=1` is the deliberate, per-session override for when a task genuinely needs main-loop breadth.
 
-Workers pin their own reasoning effort in frontmatter: `low` for `scout`, `extractor` and `mechanic`, `medium` for `builder`, `high` for `sage`. Model tier is one axis of cost and thinking is another, so a session running at high effort no longer makes a haiku scout deliberate over a grep.
+Workers pin their own reasoning effort in frontmatter: `low` for `scout`, `extractor` and `mechanic`, `medium` for `builder`, `high` for `analyst` and `sage`. Model tier is one axis of cost and thinking is another, so a session running at high effort no longer makes a haiku scout deliberate over a grep.
 
 ## Never delegate
 
@@ -58,7 +61,7 @@ Security-sensitive changes, destructive operations, ambiguous requirements, anyt
 
 ## Escalation protocol (verification first)
 
-1. A deterministic check exists for the worker's output (tests, compiler, schema validation, diff applies, `terraform validate`): run it. Pass = done. Fail = re-dispatch one tier up (haiku worker -> equivalent sonnet worker; sonnet worker -> take over yourself), maximum one retry. Include the failed attempt's footer in the retry prompt.
+1. A deterministic check exists for the worker's output (tests, compiler, schema validation, diff applies, `terraform validate`): run it. Pass = done. Fail = re-dispatch one tier up (haiku worker -> equivalent sonnet worker; sonnet worker -> the same worker pinned to opus with the Agent tool's `model` parameter if the main loop runs above Opus, otherwise take over yourself; opus worker or `analyst` -> take over yourself), maximum one retry. Include the failed attempt's footer in the retry prompt.
 2. No deterministic check: spot-read the result yourself. You receive it anyway; judging it costs almost nothing.
 3. The worker's `ESCALATE: yes` is advisory input to rules 1 and 2, never the sole trigger.
 4. If the task still exceeds your own tier after you take over: hand it to `sage` with the full failure history. One attempt, final.
@@ -69,3 +72,7 @@ Security-sensitive changes, destructive operations, ambiguous requirements, anyt
 `FRUGAL_BUDGET_USD` sets a per-session ceiling, counting main-loop spend as well as delegated spend. Under 80% of it nothing is said. From 80% a warning arrives with each prompt: delegate harder, keep worker replies terse, leave `sage` alone. At 100% stop and confirm with the user before starting new work, and reasoning-tier spawns are denied even with `FRUGAL_ALLOW_EXPENSIVE=1`, because they cost more than the main loop does. Cheap workers stay allowed at every level: they are how you get back under.
 
 Unset means no ceiling and no warnings.
+
+## Switching off for a session
+
+The user can opt out by prompt: "stop frugal", "frugal off", "disable frugal", "pause frugal" or "don't use frugal". From then on the per-prompt reminder reads `FRUGAL OFF`, this policy no longer applies, and the expensive-tier and inline-exploration guards let everything through. "frugal on", "start frugal", "enable frugal" or "resume frugal" brings it back. The switch is per session and never touches the sensitivity gate or the budget ceiling: those protect data and a spend limit the user set, not routing.
