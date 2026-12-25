@@ -5,10 +5,10 @@
 A cost-optimised agent router for [Claude Code](https://code.claude.com). Frugal teaches the main loop to send every sub-task to the cheapest execution strategy that can succeed, and to escalate only on verified failure:
 
 ```
-deterministic tool → haiku worker → sonnet worker → main model → fable (escalation ceiling)
+deterministic tool → haiku worker → sonnet worker → opus worker → main model → fable (escalation ceiling)
 ```
 
-The expensive reasoning model plans and judges; commodity work (locating files, extracting data, mechanical edits) runs on cheap tiers. No framework, no runtime, no API keys: frugal is a plugin made of a routing skill, five agent definitions, and two small hooks. The harness does the rest.
+The expensive reasoning model plans and judges; commodity work (locating files, extracting data, mechanical edits) runs on cheap tiers. No framework, no runtime, no API keys: frugal is a plugin made of a routing skill, six agent definitions, and two small hooks. The harness does the rest.
 
 ## Install
 
@@ -27,8 +27,11 @@ The main model already reads every request, so it acts as the router at zero mar
 | extract, classify, summarise one source | `extractor` | Haiku |
 | mechanical edits from a complete spec | `mechanic` | Sonnet |
 | implement one scoped task from an approved plan | `builder` | Sonnet |
-| design, debugging, ambiguity, risk | main loop | whatever you run |
+| bounded reasoning from a complete brief (review a diff, root-cause a reproduced bug, compare options), when the main loop runs above Opus | `analyst` | Opus |
+| open-ended design, debugging, ambiguity, risk, final decisions | main loop | whatever you run |
 | beyond the main loop's tier, or isolated deep reviews | `sage` | Fable |
+
+`analyst` is the Opus tier. On a Fable main loop it does bounded thinking at roughly half the rate and keeps the reading out of the main context; the main loop still judges the result. On an Opus or Sonnet main loop it saves nothing and is only worth it for context isolation. A failed sonnet worker is retried once on Opus (same worker, `model: opus`) before a Fable main loop takes over.
 
 Plus a tool-first rule: if grep, jq, git, terraform or any deterministic command solves the task, no model is called at all.
 
@@ -81,8 +84,11 @@ Judgement lives in prompts; enforcement lives in hooks.
 | `FRUGAL_ALLOW_EXPENSIVE=1` | unset | Allows `sage`, `fork` and other reasoning-tier spawns past the expensive-tier guard |
 | `FRUGAL_METRICS_PATH` | `~/.claude/frugal/metrics.jsonl` | Where worker-run metrics are written |
 | `FRUGAL_BUDGET_USD` | unset | Per-session spend ceiling: warns from 80%, stop-and-confirm plus no reasoning-tier spawns at 100% |
+| prompt `frugal off` / `frugal on` | on | Switches routing and its cost guards off or back on for this session |
 | `/frugal:models` | agent defaults | Per-project model overrides, e.g. `/frugal:models scout=sonnet` |
 | `.claude/routing-overrides.md` | none | Per-project routing rules; read first, always win |
+
+Not this session? Say so in a prompt: `frugal off` (also `stop frugal`, `disable frugal`, `pause frugal`, `don't use frugal`). The routing policy stops applying and the inline and expensive-tier guards let everything through until you say `frugal on` or the session ends. Nothing to export, no restart. The sensitivity gate and `FRUGAL_BUDGET_USD` stay enforced: they guard data and a spend limit, not routing.
 
 Too aggressive for your taste? `FRUGAL_ALLOW_INLINE=1` in your environment turns the hard guard off while keeping the advisory policy. Want it gone entirely? `/plugin uninstall frugal` — frugal keeps no state outside the metrics file and the `budget-*.json` cursors beside it.
 

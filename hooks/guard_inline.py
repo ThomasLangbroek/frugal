@@ -45,6 +45,9 @@ def main():
         return 0
     if payload.get("agent_id") or payload.get("agent_type"):
         return 0  # subagent doing its job; never throttle workers
+    if os.path.exists(os.path.join(
+            tempfile.gettempdir(), f"frugal-off-{payload.get('session_id')}")):
+        return 0  # user switched frugal off for this session (hooks/toggle.py)
     tool = payload.get("tool_name", "")
     if tool == "Agent":
         # A foreground (blocking) dispatch cannot be raced: the loop waits for

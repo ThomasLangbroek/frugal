@@ -29,7 +29,8 @@ def test_session_start_emits_policy():
 def test_user_prompt_submit_reminder():
     proc = subprocess.run(
         ["bash", "-c", hook_command("UserPromptSubmit")],
-        capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"},
+        capture_output=True, text=True, input="",
+        env={"PATH": "/usr/bin:/bin", "CLAUDE_PLUGIN_ROOT": str(ROOT)},
     )
     assert proc.returncode == 0
     assert "FRUGAL ROUTING ACTIVE" in proc.stdout
@@ -83,7 +84,7 @@ def test_guard_blocks_bare_agent_call():
 def test_guard_allows_cheap_and_specialised_agents():
     # exact "claude" is blocked, but "claude-code-guide" (substring) must not be
     for atype in ("frugal:scout", "frugal:extractor", "frugal:mechanic",
-                  "frugal:builder", "fast-explorer", "claude-code-guide"):
+                  "frugal:builder", "frugal:analyst", "fast-explorer", "claude-code-guide"):
         proc = run_guard({"tool_name": "Agent", "tool_input": {"subagent_type": atype}})
         assert proc.returncode == 0, f"{atype} should be allowed"
 
