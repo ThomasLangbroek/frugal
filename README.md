@@ -73,6 +73,8 @@ Routing policy in a skill is advisory: the model follows it well, but a prompt c
 
 4. **Budget thermostat.** Set `FRUGAL_BUDGET_USD` and `hooks/guard_budget.py` meters the session against it, counting main-loop spend as well as delegated spend, because the main loop is the bigger line item and a thermostat that watches only workers reads 5% while the plan is empty. Under 80% it says nothing. From 80% a `UserPromptSubmit` warning arrives with each prompt. At 100% the notice turns into a stop-and-confirm, and reasoning-tier spawns are denied even with `FRUGAL_ALLOW_EXPENSIVE=1`. Cheap workers stay allowed throughout: blocking them would push work back into the main loop that emptied the budget.
 
+Two smaller guards ride along. `hooks/guard_tier.py` denies an `analyst` spawn when the main loop runs Opus or lower, where an opus worker saves nothing; the per-prompt reminder names the main-loop model so the router knows which case it is in. And the `SubagentStop` hook sends a frugal worker back once when its final reply runs over its word cap, because that reply is re-read at main-loop rates and a cap stated only in the agent prompt does not hold.
+
 Judgement lives in prompts; enforcement lives in hooks.
 
 ## Knobs
@@ -81,7 +83,8 @@ Judgement lives in prompts; enforcement lives in hooks.
 |---|---|---|
 | `FRUGAL_INLINE_BUDGET` | `5` | Inline search ops allowed per prompt before the guard denies |
 | `FRUGAL_ALLOW_INLINE=1` | unset | Disables the inline-exploration guard for the session |
-| `FRUGAL_ALLOW_EXPENSIVE=1` | unset | Allows `sage`, `fork` and other reasoning-tier spawns past the expensive-tier guard |
+| `FRUGAL_ALLOW_EXPENSIVE=1` | unset | Allows `sage`, `fork` and other reasoning-tier spawns past the expensive-tier guard, and `analyst` on an Opus or lower main loop |
+| `FRUGAL_REPLY_CAP_WORDS` | per agent (250 to 800) | Word cap on every frugal worker's final reply; over it the worker is sent back once to shorten. `0` disables |
 | `FRUGAL_METRICS_PATH` | `~/.claude/frugal/metrics.jsonl` | Where worker-run metrics are written |
 | `FRUGAL_BUDGET_USD` | unset | Per-session spend ceiling: warns from 80%, stop-and-confirm plus no reasoning-tier spawns at 100% |
 | prompt `frugal off` / `frugal on` | on | Switches routing and its cost guards off or back on for this session |
