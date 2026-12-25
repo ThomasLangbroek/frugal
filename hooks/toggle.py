@@ -37,6 +37,22 @@ OFF_MSG = (
     "resumes routing by saying 'frugal on'.")
 
 
+def tier_note(transcript_path):
+    """One clause telling the router whether `analyst` pays on this main loop.
+    Empty when the model cannot be read (first prompt, no transcript)."""
+    try:
+        from guard_tier import pays
+        from log_metrics import main_model_from
+        model = main_model_from(transcript_path or "")
+    except Exception:
+        return ""
+    if not model:
+        return ""
+    return (f" Main loop: {model} — " + (
+        "analyst (opus) is cheaper for bounded reasoning." if pays(model) else
+        "analyst saves nothing here and is blocked; reason inline."))
+
+
 def flag_path(session_id):
     return os.path.join(tempfile.gettempdir(), f"frugal-off-{session_id}")
 
@@ -65,7 +81,7 @@ def main():
         print(OFF_MSG + ("" if was_off else
                          " Confirm to the user in one line that frugal is off."))
     else:
-        print(ACTIVE + (" Frugal was off and is back on; confirm to the user "
+        print(ACTIVE + tier_note(payload.get("transcript_path")) + (" Frugal was off and is back on; confirm to the user "
                         "in one line." if was_off else ""))
     return 0
 
