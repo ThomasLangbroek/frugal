@@ -1,6 +1,6 @@
 ---
 name: router-stats
-description: Report frugal routing metrics - cost per agent tier and estimated savings versus running everything on the top-tier model.
+description: Show what frugal saved you. Reports routing metrics - cost per agent tier and estimated savings versus running everything on the top-tier model.
 disable-model-invocation: true
 ---
 

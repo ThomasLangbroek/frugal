@@ -1,4 +1,5 @@
 {
+  "description": "Frugal's guards. They inject the routing policy, stop the main model exploring or spawning expensive agents when a cheap worker fits, keep sensitive data out of workers, enforce the budget and reply caps, and log token usage locally. They read hook input and local files only; nothing is sent anywhere.",
   "hooks": {
     "SessionStart": [
       {

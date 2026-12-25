@@ -1,6 +1,6 @@
 ---
 name: setup-statusline
-description: Wire the frugal savings segment into the user's Claude Code statusline - creates a minimal statusline if none exists, or merges the segment into an existing one.
+description: Show live frugal savings in the statusline. Wires the frugal savings segment into the user's Claude Code statusline - creates a minimal statusline if none exists, or merges the segment into an existing one.
 disable-model-invocation: true
 ---
 
