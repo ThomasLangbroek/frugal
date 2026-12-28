@@ -46,7 +46,7 @@ fi
 
 case "$agent_type" in
   general-purpose|Explore|Plan|claude|fork|sage|*:sage)
-    echo "frugal: blocked reasoning-tier agent '$agent_type'. Route locate/map -> frugal:scout, extract/summarise/classify -> frugal:extractor, mechanical edits -> frugal:mechanic or frugal:builder. A generic agent pinned to a cheap tier (Agent model: haiku or sonnet) is allowed. If the task genuinely needs main-loop breadth, set FRUGAL_ALLOW_EXPENSIVE=1 to allow this session." >&2
+    echo "frugal: blocked reasoning-tier agent '$agent_type'. Route locate/map -> frugal:scout, extract/summarise/classify -> frugal:extractor, web search/fetch -> frugal:researcher, mechanical edits -> frugal:mechanic or frugal:builder. A generic agent pinned to a cheap tier (Agent model: haiku or sonnet) is allowed. If the task genuinely needs main-loop breadth, set FRUGAL_ALLOW_EXPENSIVE=1 to allow this session." >&2
     exit 2
     ;;
 esac

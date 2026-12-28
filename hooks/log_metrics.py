@@ -20,7 +20,8 @@ from datetime import datetime
 # Words allowed in a worker's final reply: the cap its prompt states plus
 # room for the footer. extractor has no way to write a file, so its cap is
 # the loosest. FRUGAL_REPLY_CAP_WORDS overrides all of them; 0 disables.
-REPLY_CAPS = {"scout": 300, "extractor": 800, "mechanic": 250,
+REPLY_CAPS = {"scout": 300, "extractor": 800, "researcher": 600,
+              "mechanic": 250,
               "builder": 350, "analyst": 500, "sage": 600}
 
 

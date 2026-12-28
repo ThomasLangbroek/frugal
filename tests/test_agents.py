@@ -5,6 +5,7 @@ AGENTS = Path(__file__).resolve().parent.parent / "agents"
 EXPECTED = {
     "scout": "haiku",
     "extractor": "haiku",
+    "researcher": "haiku",
     "mechanic": "sonnet",
     "builder": "sonnet",
     "analyst": "opus",
@@ -15,6 +16,7 @@ EXPECTED = {
 EXPECTED_EFFORT = {
     "scout": "low",
     "extractor": "low",
+    "researcher": "low",
     "mechanic": "low",
     "builder": "medium",
     "analyst": "high",
@@ -58,7 +60,7 @@ def test_all_agents_carry_footer_contract():
 
 
 def test_readonly_agents_cannot_edit():
-    for name in ("scout", "extractor", "analyst", "sage"):
+    for name in ("scout", "extractor", "researcher", "analyst", "sage"):
         fields, _ = frontmatter(name)
         tools = fields.get("tools", "")
         assert "Edit" not in tools and "Write" not in tools
@@ -67,6 +69,6 @@ def test_readonly_agents_cannot_edit():
 def test_writing_agents_carry_reply_cap():
     # the reply is re-ingested at main-loop rates; cap it on every tier
     # whose output is not already compression-ruled (scout/extractor are)
-    for name in ("mechanic", "builder", "analyst", "sage"):
+    for name in ("researcher", "mechanic", "builder", "analyst", "sage"):
         _, body = frontmatter(name)
         assert "Reply cap:" in body, f"{name}.md missing reply cap"

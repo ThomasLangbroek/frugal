@@ -25,6 +25,7 @@ The main model already reads every request, so it acts as the router at zero mar
 |---|---|---|
 | locate, grep, map structure, find usages | `scout` | Haiku |
 | extract, classify, summarise one source | `extractor` | Haiku |
+| web research: docs lookup, vendor facts, read URLs | `researcher` | Haiku |
 | mechanical edits from a complete spec | `mechanic` | Sonnet |
 | implement one scoped task from an approved plan | `builder` | Sonnet |
 | bounded reasoning from a complete brief (review a diff, root-cause a reproduced bug, compare options), when the main loop runs above Opus | `analyst` | Opus |
