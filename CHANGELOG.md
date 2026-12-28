@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/ThomasLangbroek/frugal/compare/v0.16.0...v0.17.0) (2026-12-28)
+
+
+### Features
+
+* researcher worker so web research stops falling to generic agents ([#55](https://github.com/ThomasLangbroek/frugal/issues/55)) ([d94b971](https://github.com/ThomasLangbroek/frugal/commit/d94b971663d82e0453804ab1eba2b55d57c06c8e))
+
 ## [0.16.0](https://github.com/ThomasLangbroek/frugal/compare/v0.15.0...v0.16.0) (2026-12-25)
 
 
