@@ -26,7 +26,7 @@ ON = re.compile(r"\b(?:start|enable|resume)\s+frugal\b|\bfrugal\s+on\b", re.I)
 
 ACTIVE = (
     "FRUGAL ROUTING ACTIVE — one-shot deterministic tool first, then cheapest "
-    "capable agent (scout/extractor -> mechanic/builder -> analyst -> main "
+    "capable agent (scout/extractor/researcher -> mechanic/builder -> analyst -> main "
     "loop). Bright line: 3+ inline search/list/read operations on one question "
     "= you are exploring inline, delegate to scout/extractor instead. Escalate "
     "only on verified failure.")
