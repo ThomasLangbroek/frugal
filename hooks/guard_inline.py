@@ -45,7 +45,7 @@ def main():
         return 0
     if payload.get("agent_id") or payload.get("agent_type"):
         return 0  # subagent doing its job; never throttle workers
-    if os.path.exists(os.path.join(
+    if payload.get("session_id") and os.path.exists(os.path.join(
             tempfile.gettempdir(), f"frugal-off-{payload.get('session_id')}")):
         return 0  # user switched frugal off for this session (hooks/toggle.py)
     tool = payload.get("tool_name", "")
@@ -78,7 +78,11 @@ def main():
         count = 0
     count += 1
     try:
-        with open(path, "w") as f:
+        # O_NOFOLLOW: the name is predictable and the temp directory may be
+        # shared, so never write through a symlink someone planted there
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+                     | getattr(os, "O_NOFOLLOW", 0), 0o600)
+        with os.fdopen(fd, "w") as f:
             f.write(str(count))
     except OSError:
         return 0

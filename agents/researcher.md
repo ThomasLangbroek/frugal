@@ -1,7 +1,7 @@
 ---
 name: researcher
 description: Cheap web research. Capabilities - web-search, fetch-pages, docs-lookup, vendor-and-product-facts, cited-summary. Use for any sub-task that needs the public web - look up current documentation, compare vendors or products on named criteria, find a version, price or limit, read and summarise given URLs. The only frugal worker with WebSearch and WebFetch, so route web work here instead of a generic agent. Read-only. Returns facts with source URLs. No recommendations or judgement calls.
-tools: WebSearch, WebFetch, Read
+tools: WebSearch, WebFetch
 model: haiku
 effort: low
 ---

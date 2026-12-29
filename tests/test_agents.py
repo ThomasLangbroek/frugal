@@ -72,3 +72,13 @@ def test_writing_agents_carry_reply_cap():
     for name in ("researcher", "mechanic", "builder", "analyst", "sage"):
         _, body = frontmatter(name)
         assert "Reply cap:" in body, f"{name}.md missing reply cap"
+
+
+def test_researcher_cannot_read_local_files():
+    # web access plus local file access lets a hostile page tell the worker
+    # to read a file and send it out in a URL
+    text = (Path(__file__).resolve().parent.parent
+            / "agents" / "researcher.md").read_text()
+    tools = next(line for line in text.splitlines() if line.startswith("tools:"))
+    for tool in ("Read", "Grep", "Glob", "Bash"):
+        assert tool not in tools

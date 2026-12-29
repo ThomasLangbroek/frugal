@@ -14,7 +14,7 @@ import os
 import sys
 
 from log_metrics import main_model_from
-from toggle import flag_path
+from toggle import is_off
 
 ABOVE_OPUS = ("fable", "mythos")
 
@@ -34,7 +34,7 @@ def main():
         return 0
     if tool_input.get("model") in ("haiku", "sonnet"):
         return 0
-    if os.path.exists(flag_path(payload.get("session_id"))):
+    if is_off(payload.get("session_id")):
         return 0
     main_model = main_model_from(payload.get("transcript_path") or "")
     if pays(main_model):

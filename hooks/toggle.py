@@ -57,6 +57,22 @@ def flag_path(session_id):
     return os.path.join(tempfile.gettempdir(), f"frugal-off-{session_id}")
 
 
+def is_off(session_id):
+    """True if the user switched frugal off for this session. A payload with
+    no session id is never off: `frugal-off-None` would be one fixed name
+    anyone who can write to the temp directory could create."""
+    return bool(session_id) and os.path.exists(flag_path(session_id))
+
+
+def write_new(path, text=""):
+    """Write a state file in the shared temp directory without following a
+    symlink planted at its predictable name."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+                 | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    with os.fdopen(fd, "w") as handle:
+        handle.write(text)
+
+
 def main():
     try:
         payload = json.load(sys.stdin)
@@ -71,7 +87,7 @@ def main():
     was_off = os.path.exists(path)
     try:
         if OFF.search(prompt):
-            open(path, "w").close()
+            write_new(path)
         elif ON.search(prompt) and was_off:
             os.remove(path)
     except OSError:

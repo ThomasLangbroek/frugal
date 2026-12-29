@@ -38,8 +38,8 @@ def over_cap(payload):
             pass
     if not cap or cap <= 0:
         return None
-    from toggle import flag_path
-    if os.path.exists(flag_path(payload.get("session_id"))):
+    from toggle import is_off
+    if is_off(payload.get("session_id")):
         return None  # frugal switched off this session
     reply = payload.get("last_assistant_message")
     if not isinstance(reply, str):

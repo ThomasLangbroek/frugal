@@ -25,15 +25,22 @@ in `paths` matches a path-like token in it. On match, if the target agent is
 not in `allow_agents`, the spawn is blocked (exit 2).
 
 Fail CLOSED -- the deliberate exception to frugal's fail-open hooks. A config
-that exists but will not parse, or a rule whose regex will not compile, blocks
+that exists but will not parse, a malformed rule, a regex that will not compile
+or runs past REGEX_SECONDS, or any other error once a config exists, blocks
 the delegation: a false negative here leaks data, a false positive only makes
 you do the work inline. Only "no config at all" is inert.
+
+The gate reads the spawn text only. It cannot see what a worker opens once it
+runs, so a brief that never names the path or the data passes.
 """
 import fnmatch
 import json
 import os
 import re
+import signal
 import sys
+
+REGEX_SECONDS = 5  # a config comes from the repository; its regex may never return
 
 
 def config_path(payload):
@@ -62,6 +69,40 @@ def block(msg):
     return 2
 
 
+def path_candidates(text):
+    """Every form of each path-like token a glob should be tried against.
+
+    A path reaches a worker quoted, in backticks, absolute, with ./ in front
+    or as a `path:line` pointer, and a directory is often named without its
+    slash, so each token is also tried without its wrapping, as every
+    trailing part of itself, and with a slash appended.
+    """
+    out = set()
+    for tok in re.split(r"[\s`'\"()\[\]{}<>,;=]+", text):
+        tok = re.sub(r":\d+(?:-\d+)?$", "", tok.rstrip(".:!?")).replace("\\", "/")
+        parts = [p for p in tok.split("/") if p not in ("", ".")]
+        for i in range(len(parts)):
+            tail = "/".join(parts[i:])
+            out.update((tail, tail + "/"))
+        if tok:
+            out.add(tok)
+    return out
+
+
+def string_list(rule, key):
+    """The rule's list of strings under `key`; None if it is anything else."""
+    value = rule.get(key)
+    if value is None:
+        value = []
+    if isinstance(value, list) and all(isinstance(v, str) for v in value):
+        return value
+    return None
+
+
+def _timed_out(signum, frame):
+    raise TimeoutError
+
+
 def main():
     try:
         payload = json.load(sys.stdin)
@@ -74,6 +115,19 @@ def main():
     if not os.path.exists(path):
         return 0  # gate is opt-in
 
+    try:
+        if hasattr(signal, "SIGALRM"):  # not on Windows
+            signal.signal(signal.SIGALRM, _timed_out)
+            signal.alarm(REGEX_SECONDS)
+        return gate(path, payload)
+    except Exception:
+        return block(
+            f"sensitivity gate could not evaluate {path} (malformed rule, or "
+            "a pattern that did not finish); refusing to delegate (fail "
+            "closed). Fix the file, or delete it to disable the gate.")
+
+
+def gate(path, payload):
     try:
         with open(path) as f:
             config = json.load(f)
@@ -93,7 +147,7 @@ def main():
     strings = []
     collect_strings(tool_input, strings)
     text = "\n".join(strings)
-    tokens = text.split()
+    candidates = path_candidates(text)
 
     for rule in rules:
         if not isinstance(rule, dict):
@@ -101,10 +155,17 @@ def main():
                 f"malformed rule in {path} (not an object); refusing to "
                 "delegate (fail closed).")
         name = rule.get("name", "unnamed")
-        allow = rule.get("allow_agents") or []
+        allow, patterns, globs = (
+            string_list(rule, key)
+            for key in ("allow_agents", "patterns", "paths"))
+        if allow is None or patterns is None or globs is None:
+            return block(
+                f"rule '{name}' in {path}: allow_agents, patterns and paths "
+                "must each be a list of strings; refusing to delegate (fail "
+                "closed).")
 
         hit = False
-        for pat in rule.get("patterns") or []:
+        for pat in patterns:
             try:
                 if re.search(pat, text):
                     hit = True
@@ -114,8 +175,8 @@ def main():
                     f"rule '{name}' in {path} has an invalid regex; refusing "
                     "to delegate (fail closed).")
         if not hit:
-            for glob in rule.get("paths") or []:
-                if any(fnmatch.fnmatch(tok, glob) for tok in tokens):
+            for glob in globs:
+                if any(fnmatch.fnmatch(c, glob) for c in candidates):
                     hit = True
                     break
 
