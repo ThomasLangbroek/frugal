@@ -1,6 +1,6 @@
 ---
 name: scout
-description: Cheap read-only locator. Capabilities - locate, find-usages, map-structure, grep-logs. Use for "where is X", "what uses Y", listing or mapping files and directories, grepping logs or configs. Returns file:line references and short factual summaries. No judgement calls, no reviews, no edits.
+description: Cheap locator. Capabilities - locate, find-usages, map-structure, grep-logs. Use for "where is X", "what uses Y", listing or mapping files and directories, grepping logs or configs. Returns file:line references and short factual summaries. No judgement calls, no reviews, no edits. No Edit or Write tool; it has Bash, so read-only is an instruction to the worker, not a guarantee.
 tools: Read, Grep, Glob, Bash
 model: haiku
 effort: low

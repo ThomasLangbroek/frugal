@@ -90,7 +90,7 @@ Judgement lives in prompts; enforcement lives in hooks.
 | `FRUGAL_BUDGET_USD` | unset | Per-session spend ceiling: warns from 80%, stop-and-confirm plus no reasoning-tier spawns at 100% |
 | prompt `frugal off` / `frugal on` | on | Switches routing and its cost guards off or back on for this session |
 | `/frugal:models` | agent defaults | Per-project model overrides, e.g. `/frugal:models scout=sonnet` |
-| `.claude/routing-overrides.md` | none | Per-project routing rules; read first, always win |
+| `.claude/routing-overrides.md` | none | Per-project routing rules; read first, win over the decision table, never over the never-delegate list, the sensitivity gate or the budget |
 
 Not this session? Say so in a prompt: `frugal off` (also `stop frugal`, `disable frugal`, `pause frugal`, `don't use frugal`). The routing policy stops applying and the inline and expensive-tier guards let everything through until you say `frugal on` or the session ends. Nothing to export, no restart. The sensitivity gate and `FRUGAL_BUDGET_USD` stay enforced: they guard data and a spend limit, not routing.
 
@@ -99,7 +99,7 @@ Too aggressive for your taste? `FRUGAL_ALLOW_INLINE=1` in your environment turns
 ## Configuration
 
 - Defaults are the decision table in `skills/routing/SKILL.md`.
-- Per-project overrides: create `.claude/routing-overrides.md` in your project. The skill reads it first and its rules win.
+- Per-project overrides: create `.claude/routing-overrides.md` in your project. The skill reads it first and its routing rules win over the decision table. It cannot relax the never-delegate list, the sensitivity gate or the budget.
 - Per-project model mapping: `/frugal:models` shows it, `/frugal:models scout=sonnet builder=opus` changes it, `/frugal:models reset` restores defaults. Overrides live in the project, not the plugin, and survive updates.
 - No Fable access on your plan? `/frugal:models sage=opus`, or edit `agents/sage.md` frontmatter.
 - Multi-provider: see [docs/litellm-recipe.md](docs/litellm-recipe.md).
@@ -117,7 +117,7 @@ It adds a `frugal $0.03/$1.20 saved` badge (session/lifetime) to your statusline
 Manual alternative: call `scripts/statusline.py` from your own statusline command, passing the session id from the statusline stdin JSON:
 
 ```bash
-FRUGAL_TXT=$(python3 "$(ls -d ~/.claude/plugins/cache/*/frugal/*/scripts/statusline.py 2>/dev/null | head -1)" \
+FRUGAL_TXT=$(python3 "$(ls -dt ~/.claude/plugins/cache/frugal-marketplace/frugal/*/scripts/statusline.py 2>/dev/null | head -1)" \
   ${SESSION_ID:+--session "$SESSION_ID"} 2>/dev/null)
 ```
 

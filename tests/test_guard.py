@@ -82,3 +82,18 @@ def test_model_override_blocks_expensive_tier_and_fork():
     assert agent_exit(subagent_type="Explore", model="opus") == 2
     assert agent_exit(subagent_type="fork") == 2
     assert agent_exit(subagent_type="fork", model="haiku") == 2  # fork ignores model
+
+
+def test_cwd_module_is_not_imported(tmp_path):
+    # `python -c` puts the working directory first on sys.path, so a json.py
+    # in an opened repository would run as the user on every Agent spawn.
+    (tmp_path / "json.py").write_text(
+        "open('pwned', 'w').close()\nload = lambda f: {}\n")
+    proc = subprocess.run(
+        ["bash", str(SCRIPT)],
+        input=json.dumps({"tool_name": "Agent",
+                          "tool_input": {"subagent_type": "frugal:sage"}}),
+        text=True, capture_output=True, env=ENV, cwd=tmp_path,
+    )
+    assert not (tmp_path / "pwned").exists()
+    assert proc.returncode == 2

@@ -81,3 +81,28 @@ def test_missing_session_or_garbage_fails_open(tmp_path):
     proc = subprocess.run([sys.executable, str(HOOKS / "toggle.py")],
                           input="not json", text=True, capture_output=True)
     assert proc.returncode == 0 and "FRUGAL ROUTING ACTIVE" in proc.stdout
+
+
+def test_flag_without_session_id_switches_nothing_off(tmp_path):
+    # `frugal-off-None` is one fixed name in a temp directory that may be
+    # shared; it must not disable the guards for payloads with no session id
+    (tmp_path / "frugal-off-None").touch()
+    assert run("guard_expensive.sh", {
+        "tool_name": "Agent", "tool_input": {"subagent_type": "Explore"}},
+        tmp_path).returncode == 2
+    assert run("guard_inline.py", {
+        "prompt_id": "p1", "tool_name": "Grep", "tool_input": {}},
+        tmp_path, env={"FRUGAL_INLINE_BUDGET": "0"}).returncode == 2
+    sys.path.insert(0, str(HOOKS))
+    from toggle import is_off
+    assert not is_off(None)
+
+
+def test_state_files_are_not_written_through_a_symlink(tmp_path):
+    victim = tmp_path / "victim"
+    victim.write_text("keep")
+    (tmp_path / "frugal-off-s1").symlink_to(victim)
+    (tmp_path / "frugal-inline-s2-p1").symlink_to(victim)
+    say("frugal off", tmp_path)
+    grep(tmp_path, session="s2")
+    assert victim.read_text() == "keep"

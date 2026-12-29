@@ -1,6 +1,6 @@
 ---
 name: analyst
-description: Delegated reasoning on a bounded brief, one tier under the ceiling. Capabilities - delegated-reasoning, review, root-cause, option-comparison, scoped-plan. Use when a reasoning sub-task is self-contained and fully specifiable (review this diff, root-cause this reproduced bug, compare these options, draft a plan for this scoped change) and the main loop runs a tier above Opus. Read-only. Not for ambiguous requirements, user-judgement calls, or security-sensitive and regulated work - those stay in the main loop.
+description: Delegated reasoning on a bounded brief, one tier under the ceiling. Capabilities - delegated-reasoning, review, root-cause, option-comparison, scoped-plan. Use when a reasoning sub-task is self-contained and fully specifiable (review this diff, root-cause this reproduced bug, compare these options, draft a plan for this scoped change) and the main loop runs a tier above Opus. No Edit or Write tool; it has Bash, so read-only is an instruction to the worker, not a guarantee. Not for ambiguous requirements, user-judgement calls, or security-sensitive and regulated work - those stay in the main loop.
 tools: Read, Grep, Glob, Bash
 model: opus
 effort: high

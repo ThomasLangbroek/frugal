@@ -22,14 +22,16 @@ for candidate in python3 python py; do
 done
 [ -z "${frugal_py:-}" ] && exit 0                       # no interpreter: fail open
 
-agent_type=$("$frugal_py" -c '
+# -I: `-c` otherwise puts the working directory first on sys.path, so a json.py
+# in the opened repository would run as the user on every Agent spawn.
+agent_type=$("$frugal_py" -I -c '
 import json, sys
 try:
     payload = json.load(sys.stdin)
 except Exception:
     print("__PARSE_FAIL__"); sys.exit(0)
 import os, tempfile
-if os.path.exists(os.path.join(tempfile.gettempdir(), "frugal-off-%s" % payload.get("session_id"))):
+if payload.get("session_id") and os.path.exists(os.path.join(tempfile.gettempdir(), "frugal-off-%s" % payload.get("session_id"))):
     print("__PARSE_FAIL__"); sys.exit(0)   # frugal switched off this session (hooks/toggle.py): allow
 tool_input = payload.get("tool_input") or {}
 print(tool_input.get("subagent_type") or "", tool_input.get("model") or "", sep="|")

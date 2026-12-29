@@ -33,3 +33,19 @@ def test_routing_skill_covers_all_agents_and_protocol():
         "Never delegate",
     ):
         assert marker in text, f"routing skill missing: {marker}"
+
+
+def test_routing_overrides_cannot_relax_the_safety_rules():
+    text = (ROOT / "skills" / "routing" / "SKILL.md").read_text()
+    step0 = text.split("## Step 0: overrides")[1].split("## Step 1")[0]
+    assert "win over everything" not in step0
+    for kept in ("Never delegate", "sensitivity gate", "budget"):
+        assert kept in step0
+
+
+def test_statusline_lookup_is_pinned_to_this_marketplace():
+    for path in (ROOT / "skills" / "setup-statusline" / "SKILL.md",
+                 ROOT / "README.md"):
+        text = path.read_text()
+        assert "plugins/cache/*/frugal" not in text
+        assert "plugins/cache/frugal-marketplace/frugal/*/scripts/statusline.py" in text

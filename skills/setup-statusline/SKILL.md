@@ -10,9 +10,9 @@ Add the frugal savings badge to the user's statusline. The badge comes from `scr
 
 1. **Locate the segment script.** Find the installed copy:
    ```
-   ls -d ~/.claude/plugins/cache/*/frugal/*/scripts/statusline.py 2>/dev/null | head -1
+   ls -dt ~/.claude/plugins/cache/frugal-marketplace/frugal/*/scripts/statusline.py 2>/dev/null | head -1
    ```
-   Use the resulting absolute glob pattern (`$HOME/.claude/plugins/cache/<marketplace>/frugal/*/scripts/statusline.py` with a literal `*` for the version directory, resolved via `ls ... | head -1` at runtime) so plugin updates keep working.
+   Use the resulting absolute glob pattern (`$HOME/.claude/plugins/cache/frugal-marketplace/frugal/*/scripts/statusline.py` with a literal `*` for the version directory, resolved via `ls -dt ... | head -1` at runtime) so plugin updates keep working. `-t` picks the most recently installed version. Keep the marketplace name literal: a `*` there would run a plugin called `frugal` from any other marketplace.
 
 2. **Read `~/.claude/settings.json`** and check the `statusLine` field. Three cases:
 
@@ -28,7 +28,7 @@ Add the frugal savings badge to the user's statusline. The badge comes from `scr
    DIR=$(basename "$(echo "$INPUT" | jq -r '.cwd // "~"' 2>/dev/null)")
    SESSION_ID=$(echo "$INPUT" | jq -r '.session_id // empty' 2>/dev/null)
    FRUGAL=""
-   FRUGAL_SCRIPT=$(ls -d "$HOME"/.claude/plugins/cache/*/frugal/*/scripts/statusline.py 2>/dev/null | head -1)
+   FRUGAL_SCRIPT=$(ls -dt "$HOME"/.claude/plugins/cache/frugal-marketplace/frugal/*/scripts/statusline.py 2>/dev/null | head -1)
    if [ -n "$FRUGAL_SCRIPT" ]; then
      TXT=$(python3 "$FRUGAL_SCRIPT" ${SESSION_ID:+--session "$SESSION_ID"} 2>/dev/null)
      [ -n "$TXT" ] && FRUGAL=" \033[38;5;114m[${TXT}]\033[0m"
@@ -40,7 +40,7 @@ Add the frugal savings badge to the user's statusline. The badge comes from `scr
 
    ```bash
    FRUGAL=""
-   FRUGAL_SCRIPT=$(ls -d "$HOME"/.claude/plugins/cache/*/frugal/*/scripts/statusline.py 2>/dev/null | head -1)
+   FRUGAL_SCRIPT=$(ls -dt "$HOME"/.claude/plugins/cache/frugal-marketplace/frugal/*/scripts/statusline.py 2>/dev/null | head -1)
    if [ -n "$FRUGAL_SCRIPT" ]; then
      SESSION_ID=$(echo "$INPUT" | jq -r '.session_id // empty' 2>/dev/null)
      TXT=$(python3 "$FRUGAL_SCRIPT" ${SESSION_ID:+--session "$SESSION_ID"} 2>/dev/null)
