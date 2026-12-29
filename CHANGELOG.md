@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/ThomasLangbroek/frugal/compare/v0.17.0...v0.17.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* close a hook code-execution path and harden the sensitivity gate ([#58](https://github.com/ThomasLangbroek/frugal/issues/58)) ([4e39fa9](https://github.com/ThomasLangbroek/frugal/commit/4e39fa98e488731317b6cb0153c7c9137889313b))
+
 ## [0.17.0](https://github.com/ThomasLangbroek/frugal/compare/v0.16.0...v0.17.0) (2026-12-28)
 
 
